@@ -143,5 +143,60 @@
     "condition": {
       "push_mode": "LLM 改写"
     }
+  },
+  "card_scope": {
+    "description": "GitHub 链接自动预览",
+    "type": "string",
+    "options": [
+      "关闭",
+      "跟随推送白名单",
+      "指定会话",
+      "全部会话"
+    ],
+    "default": "跟随推送白名单",
+    "obvious_hint": true,
+    "hint": "只向发链接的原会话发送卡片。默认跟随推送白名单，白名单为空时不发送。可单独指定会话。"
+  },
+  "card_targets": {
+    "description": "卡片会话白名单",
+    "type": "list",
+    "default": [],
+    "_special": "umo",
+    "condition": {
+      "card_scope": "指定会话"
+    },
+    "hint": "选择自动解析链接的群聊或私聊。留空不解析，不影响 Webhook 推送。"
+  },
+  "card_style": {
+    "description": "链接卡片样式",
+    "type": "string",
+    "options": [
+      "图片",
+      "图片和按钮",
+      "Markdown"
+    ],
+    "default": "图片",
+    "hint": "QQ 官方可选跳转按钮或带按钮的 Markdown 图文，需相应权限和图片域名支持。其他平台使用图片。"
+  },
+  "card_limit": {
+    "description": "单条消息最多预览数",
+    "type": "int",
+    "default": 2,
+    "slider": {
+      "min": 1,
+      "max": 5,
+      "step": 1
+    }
+  },
+  "card_cooldown": {
+    "description": "同一会话重复链接冷却（秒）",
+    "type": "int",
+    "default": 60,
+    "slider": {
+      "min": 0,
+      "max": 600,
+      "step": 5
+    },
+    "hint": "只对发送成功的相同链接生效。设为 0 关闭冷却，仍合并排队中的重复项。"
   }
 }

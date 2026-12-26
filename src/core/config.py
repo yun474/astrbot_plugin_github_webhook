@@ -11,15 +11,22 @@ class PluginConfig:
         raw = config.get("target_umo", [])
         # 旧版保存单个字符串，保留原键并迁移为会话选择器需要的列表。
         values = ([raw] if raw.strip() else []) if isinstance(raw, str) else raw
-        self.targets = tuple(dict.fromkeys(self._strings(values, "target_umo")))
-        for target in self.targets:
-            parts = target.split(":", 2)
-            if (
-                len(parts) != 3
-                or not all(parts)
-                or parts[1] not in {"GroupMessage", "FriendMessage", "OtherMessage"}
-            ):
-                raise ValueError("推送会话必须是完整的 UMO")
+        self.targets = self._targets(values, "target_umo")
+        self.card_scope = config.get("card_scope", "跟随推送白名单")
+        self.card_targets = frozenset(
+            self.targets
+            if self.card_scope == "跟随推送白名单"
+            else self._targets(config.get("card_targets", []), "card_targets")
+        )
+        self.card_style = config.get("card_style", "图片")
+        self.card_limit = int(config.get("card_limit", 2))
+        self.card_cooldown = int(config.get("card_cooldown", 60))
+        if self.card_scope not in {"关闭", "跟随推送白名单", "指定会话", "全部会话"}:
+            raise ValueError("无效的链接卡片会话范围")
+        if self.card_style not in {"图片", "图片和按钮", "Markdown"}:
+            raise ValueError("无效的链接卡片样式")
+        if not 1 <= self.card_limit <= 5 or not 0 <= self.card_cooldown <= 600:
+            raise ValueError("卡片数量须为 1 至 5，冷却时间须为 0 至 600 秒")
         self.events = frozenset(
             self._strings(
                 config.get(
@@ -78,3 +85,16 @@ class PluginConfig:
         ):
             raise ValueError(f"{name} 需要非空字符串组成的列表")
         return [item.strip() for item in values]
+
+    @classmethod
+    def _targets(cls, values, name):
+        targets = tuple(dict.fromkeys(cls._strings(values, name)))
+        for target in targets:
+            parts = target.split(":", 2)
+            if (
+                len(parts) != 3
+                or not all(parts)
+                or parts[1] not in {"GroupMessage", "FriendMessage", "OtherMessage"}
+            ):
+                raise ValueError(f"{name} 必须是完整的 UMO")
+        return targets
