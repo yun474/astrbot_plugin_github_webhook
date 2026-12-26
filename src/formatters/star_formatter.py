@@ -1,6 +1,7 @@
 """Build notifications for stars added to or removed from a repository."""
 
-from .markdown import escape_text, link
+from .markdown import escape_text, link, safe_url
+from .markdown import status as badge
 
 
 def format_star_message(
@@ -10,6 +11,7 @@ def format_star_message(
     star_count: int,
     repo_url: str,
     markdown: bool = False,
+    color: bool = False,
 ) -> str:
     created = action == "created"
     title = "⭐ 收到新的 Star" if created else "💫 有人取消了 Star"
@@ -18,9 +20,8 @@ def format_star_message(
         return "\n\n".join(
             [
                 f"# {title}",
-                f"**{escape_text(author_name)}** {status}",
-                f"**仓库**：{escape_text(repo_name)}",
-                f"**当前 Star**：{escape_text(str(star_count))}",
+                f"> **{escape_text(repo_name)}** · **当前 Star**：{int(star_count)}",
+                f"**{escape_text(author_name)}** {badge(status, 'D78A15' if created else '78869B', color)}",
                 link("查看仓库 →", repo_url),
             ]
         )
@@ -29,5 +30,5 @@ def format_star_message(
         f"{author_name} {status}\n"
         f"仓库：{repo_name}\n"
         f"当前 Star：{star_count}\n"
-        f"📎 {repo_url}"
+        f"📎 {safe_url(repo_url)}"
     )

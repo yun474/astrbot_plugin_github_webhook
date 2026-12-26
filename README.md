@@ -19,7 +19,16 @@ AstrBot 插件，用于接收 GitHub 事件（push、issues、pull requests 等�
 - ✅ 全面的错误处理和日志记录
 - ✅ LLM 智能消息生成（支持自定义提示词）
 - 🔜 自定义消息模板
-- 🔜 Release 事件支持
+- ✅ Release、Actions 运行结果、事件和分支过滤
+- ✅ 会话白名单多选、QQ 跳转按钮和可选彩色状态
+
+## 0.6.0 升级说明
+
+打开插件配置，在 **推送会话白名单** 中搜索并勾选群聊或私聊。所有选中会话共享同一组事件和分支规则。旧版单个 `target_umo` 在加载时自动转为列表。清空列表后停止推送，回滚至 0.5.1 前需把配置改回单个字符串。
+
+QQ Markdown 默认附带跳转按钮，可在配置中关闭。彩色状态使用 LaTeX，默认关闭。若客户端显示公式源码，请使用默认粗体。Actions 只处理完成事件，可选择仅通知异常。Release 只处理已发布的正式版与预发布版。
+
+本版在 Python 3.12、AstrBot 4.28.1 和 4.30.5 上运行测试。QQ 主动 Markdown 需要 4.28.0 及以上，会话选择器和按钮建议使用 4.29.4 及以上。旧版可手动填写完整 UMO，缺少按钮组件时保留正文链接。测试未连接腾讯服务。
 
 ## 快速开始
 
@@ -41,7 +50,7 @@ pip install -r requirements.txt
 ```json
 {
   "port": 8080,
-  "target_umo": "platform_id:GroupMessage:群号",
+  "target_umo": ["platform_id:GroupMessage:群号"],
   "webhook_secret": "your_github_webhook_secret",
   "rate_limit": 10,
   "push_mode": "Markdown 推送",
@@ -63,7 +72,7 @@ sudo systemctl restart astrbot
 查看日志确认插件已加载：
 
 ```
-[INFO] GitHub Webhook server started on port 8080
+[INFO] GitHub Webhook: listening on port 8080
 ```
 
 ### 配置 GitHub Webhook
@@ -71,8 +80,8 @@ sudo systemctl restart astrbot
 1. 进入 GitHub 仓库 → **Settings** → **Webhooks** → **Add webhook**
 2. **Payload URL**: `http://你的服务器IP:8080/webhook`
 3. **Content type**: `application/json`
-4. **Secret** (可选): 配置 Webhook 密钥用于签名验证
-5. **Events**: 选择需要触发的事件（Pushes、Issues、Pull requests、Stars）；点星通知勾选 **Stars** 即可，插件不处理 Watches，避免同一次点星重复通知。
+4. **Secret**：与插件使用相同密钥，公网部署务必启用验签
+5. **Events**: 选择需要触发的事件（Pushes、Issues、Pull requests、Stars、Releases、Workflow runs）；点星通知勾选 **Stars** 即可，插件不处理 Watches，避免同一次点星重复通知。
 6. **Active**: ✅ 勾选
 7. 点击 "Add webhook"
 
@@ -135,12 +144,12 @@ astrbot_plugin_github_webhook/
 
 - [x] Issues 事件支持
 - [x] Pull Request 事件支持
-- [ ] Release 事件支持
+- [x] Release 和 Actions 事件支持
 - [x] Webhook Secret 签名验证
 - [x] 请求速率限制
 - [ ] 自定义消息模板（Jinja2）
 - [x] Agent 集成（智能消息生成）
-- [ ] 分支过滤（仅监听 main 分支）
+- [x] 分支过滤与多会话推送
 - [ ] 多目标支持（不同事件发到不同群组）
 
 ## 贡献

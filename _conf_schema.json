@@ -1,16 +1,53 @@
 {
-  "port": {
-    "description": "Webhook 服务器端口",
-    "type": "int",
-    "default": 8080,
-    "hint": "接收 GitHub webhook 请求的端口号，确保防火墙允许该端口"
-  },
   "target_umo": {
-    "description": "目标 UMO",
-    "type": "string",
-    "default": "",
+    "description": "推送会话白名单",
+    "type": "list",
+    "_special": "umo",
+    "default": [],
     "obvious_hint": true,
-    "hint": "填写 event.unified_msg_origin 的完整值。QQ 官方群聊使用平台实例 ID:GroupMessage:group_openid，不能填写普通群号。所有事件发往此会话。"
+    "hint": "可多选群聊或私聊。仅推送到选中会话，留空停发。QQ 官方群聊请选择包含群 OpenID 的会话，不支持频道。"
+  },
+  "events": {
+    "description": "接收事件",
+    "type": "list",
+    "render_type": "checkbox",
+    "options": [
+      "push",
+      "issues",
+      "pull_request",
+      "star",
+      "release",
+      "workflow_run"
+    ],
+    "labels": [
+      "代码推送",
+      "Issue",
+      "拉取请求",
+      "Star",
+      "版本发布",
+      "Actions 运行结果"
+    ],
+    "default": [
+      "push",
+      "issues",
+      "pull_request",
+      "star",
+      "release",
+      "workflow_run"
+    ],
+    "hint": "还需在 GitHub 勾选对应事件。全部取消后暂停通知。"
+  },
+  "branches": {
+    "description": "分支白名单",
+    "type": "list",
+    "default": [],
+    "hint": "留空不限制。匹配 Push 分支、PR 目标分支、Actions 运行分支。支持 main、release/* 等模式，区分大小写。"
+  },
+  "actions_failures_only": {
+    "description": "Actions 仅通知异常",
+    "type": "bool",
+    "default": false,
+    "hint": "只推送失败、超时、需要干预或启动失败的运行。"
   },
   "push_mode": {
     "description": "推送模式",
@@ -23,17 +60,36 @@
     "default": "Markdown 推送",
     "hint": "三个模式互斥：原生文本直接发送事件摘要；Markdown 使用结构化模板；LLM 先改写再发送。QQ 官方的 Markdown 和 LLM 模式使用原生 Markdown，需 AstrBot >= 4.28.0。"
   },
+  "show_buttons": {
+    "description": "QQ Markdown 跳转按钮",
+    "type": "bool",
+    "default": true,
+    "hint": "在兼容版本附加 GitHub 链接按钮。若机器人没有按钮权限请关闭，正文链接仍可用。"
+  },
+  "color_status": {
+    "description": "彩色状态（实验性）",
+    "type": "bool",
+    "default": false,
+    "hint": "在 QQ Markdown 模板中用 LaTeX 为状态着色。若客户端显示公式源码，请关闭。"
+  },
   "qq_mention_openid": {
     "description": "Markdown 开头艾特的用户 OpenID",
     "type": "string",
     "default": "",
     "hint": "只填写用户 OpenID，不要填普通 QQ 号或完整标签。插件会在 QQ 官方 Markdown 通知最前面生成 <qqbot-at-user id=\"OpenID\" />。留空不艾特；LLM 改写后也会保留。"
   },
+  "port": {
+    "description": "Webhook 服务器端口",
+    "type": "int",
+    "default": 8080,
+    "hint": "监听 /webhook 的端口。建议通过 HTTPS 反向代理接入。"
+  },
   "webhook_secret": {
-    "description": "Webhook Secret（可选）",
+    "description": "Webhook 签名密钥",
     "type": "string",
     "default": "",
-    "hint": "GitHub Webhook Secret 密钥，用于验证请求来源。在 GitHub 仓库的 Webhook 设置中可以获取。留空则不验证签名。"
+    "hint": "与 GitHub Webhook 的 Secret 保持一致。留空将关闭验签，公网部署请务必填写。",
+    "secret": true
   },
   "rate_limit": {
     "description": "请求速率限制",
@@ -46,18 +102,15 @@
     "default": 10,
     "hint": "每分钟允许的最大请求数。设置为 0 表示不限制。"
   },
-  "llm_timeout_fallback_md": {
-    "description": "LLM 超时回退 Markdown",
-    "type": "bool",
-    "default": true,
-    "hint": "仅在 LLM 改写模式超时时生效。开启后发送原始 Markdown 模板；关闭后记录失败、不发送该条通知。其他模型错误不会自动回退。非 QQ 官方平台使用普通文本模板。"
-  },
   "llm_provider_id": {
     "description": "LLM 提供商",
     "type": "string",
     "default": "",
     "hint": "使用的 LLM 提供商，必须在 AstrBot 中已配置。留空则使用默认提供商。",
-    "_special": "select_provider"
+    "_special": "select_provider",
+    "condition": {
+      "push_mode": "LLM 改写"
+    }
   },
   "agent_timeout": {
     "description": "LLM 超时时间（秒）",
@@ -68,12 +121,27 @@
       "step": 1
     },
     "default": 60,
-    "hint": "LLM 处理的超时时间，单位为秒。建议设置为 30-60 秒。"
+    "hint": "LLM 处理的超时时间，单位为秒。建议设置为 30-60 秒。",
+    "condition": {
+      "push_mode": "LLM 改写"
+    }
+  },
+  "llm_timeout_fallback_md": {
+    "description": "LLM 超时回退 Markdown",
+    "type": "bool",
+    "default": true,
+    "hint": "仅在 LLM 改写模式超时时生效。开启后发送原始 Markdown 模板；关闭后记录失败、不发送该条通知。其他模型错误不会自动回退。非 QQ 官方平台使用普通文本模板。",
+    "condition": {
+      "push_mode": "LLM 改写"
+    }
   },
   "agent_system_prompt": {
     "description": "LLM 自定义系统提示词",
     "type": "text",
     "default": "",
-    "hint": "为 LLM 添加自定义的系统提示词，可以定义消息的风格、语气等。留空则使用默认提示词。"
+    "hint": "为 LLM 添加自定义的系统提示词，可以定义消息的风格、语气等。留空则使用默认提示词。",
+    "condition": {
+      "push_mode": "LLM 改写"
+    }
   }
 }

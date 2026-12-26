@@ -1,122 +1,102 @@
 # 使用示例
 
-本文档展示各种 GitHub 事件的消息格式示例。
+以下为演示数据，使用插件的默认 Markdown 模板。兼容的 QQ 官方适配器会在正文下方附加跳转按钮。
 
-## Push 事件
+## push
 
-### 消息格式（使用默认模板）
+```markdown
+# 📦 GitHub Push
 
-```
-📦 GitHub Push Event
-👤 username pushed to owner/repo
-🌿 Branch: main
-💬 Fix webhook message sending issue
-🔗 Commit: abc1234
-📎 https://github.com/owner/repo/commit/abc1234
-```
+> **yun474/astrbot\_plugin\_github\_webhook** · main
 
-### LLM 生成示例
+**yun474** 推送了 **3 条提交**
 
-```
-📦 新代码推送
-TatsukiMengChen 向 astrbot_plugin_github_webhook 推送了代码
+- [8a305b3](https://github.com/yun474/astrbot_plugin_github_webhook/commit/8a305b3)  新增 Star 和取消星标通知
+- [da6f6f4](https://github.com/yun474/astrbot_plugin_github_webhook/commit/da6f6f4)  更新版本与变更日志
+- [7c7329c](https://github.com/yun474/astrbot_plugin_github_webhook/commit/7c7329c)  支持 QQ 官方 Markdown 推送
 
-💬 修复 webhook 消息发送问题
-🌿 分支：main
-🔗 https://github.com/owner/repo/commit/abc1234
+[查看全部变更 →](https://github.com/yun474/astrbot_plugin_github_webhook/compare/b1c36c4...8a305b3)
 ```
 
-## Issues 事件
+按钮为查看仓库、全部变更。
 
-### Issue 打开
+## release
 
-**默认模板**：
-```
-🆕 GitHub Issue Event
-👤 username opened issue in owner/repo
-📋 Issue #42: Bug report
-📎 https://github.com/owner/repo/issues/42
-```
+```markdown
+# 🚀 GitHub Release
 
-**LLM 生成**：
-```
-🆕 新问题报告
-TatsukiMengChen 在 owner/repo 创建了新问题
+> **yun474/astrbot\_plugin\_github\_webhook** · v0\.6\.0
 
-📋 #42: Bug report
-📎 https://github.com/owner/repo/issues/42
+**正式发布** · yun474
+
+[会话白名单与新版通知](https://github.com/yun474/astrbot_plugin_github_webhook/releases/tag/v0.6.0)
+
+修复重启后群聊漏推，支持多会话订阅、分支过滤和工作流运行结果通知。
 ```
 
-### Issue 关闭
+按钮为查看仓库、查看版本。
 
-**默认模板**：
-```
-✅ GitHub Issue Event
-👤 username closed issue in owner/repo
-📋 Issue #42: Bug report
-📎 https://github.com/owner/repo/issues/42
-```
+## pull_request
 
-### Issue 重新打开
+```markdown
+# 🔀 GitHub Pull Request
 
-```
-🔄 GitHub Issue Event
-👤 username reopened issue in owner/repo
-📋 Issue #42: Bug report
-📎 https://github.com/owner/repo/issues/42
+> **yun474/astrbot\_plugin\_github\_webhook** · PR \#26
+
+**已合并** · yun474
+
+[修复机器人重启后的首条群通知](https://github.com/yun474/astrbot_plugin_github_webhook/pull/26)
+
+fix/qq\-reconnect → **main**
 ```
 
-## Pull Request 事件
+按钮为查看仓库、查看 PR。
 
-### PR 打开
+## workflow_run
 
-**默认模板**：
-```
-🆕 GitHub Pull Request Event
-👤 username opened PR in owner/repo
-📋 PR #10: Add new feature
-🌿 feature → main
-📎 https://github.com/owner/repo/pull/10
-```
+```markdown
+# ❌ GitHub Actions
 
-**LLM 生成**：
-```
-🔀 新拉取请求
-TatsukiMengChen 在 owner/repo 提交了 PR
+> **yun474/astrbot\_plugin\_github\_webhook** · main
 
-📋 #10: Add new feature
-🌿 feature → main
-📎 https://github.com/owner/repo/pull/10
+**运行失败** · [Build & Test \#42](https://github.com/yun474/astrbot_plugin_github_webhook/actions/runs/42)
+
+检查 Python 3\.12 兼容性
 ```
 
-### PR 合并
+按钮为查看仓库、运行日志。
 
-**默认模板**：
-```
-✅ GitHub Pull Request Event
-👤 username closed PR in owner/repo
-📋 PR #10: Add new feature
-🌿 feature → main
-📎 https://github.com/owner/repo/pull/10
+## issues
+
+```markdown
+# 📋 GitHub Issue
+
+> **yun474/astrbot\_plugin\_github\_webhook** · Issue \#27
+
+**新建** · yun474
+
+[支持仅在工作流失败时通知](https://github.com/yun474/astrbot_plugin_github_webhook/issues/27)
 ```
 
-### PR 重新打开
+按钮为查看仓库、查看 Issue。
 
+## star
+
+```markdown
+# ⭐ 收到新的 Star
+
+> **yun474/astrbot\_plugin\_github\_webhook** · **当前 Star**：128
+
+**octocat** **点亮了星标**
+
+[查看仓库 →](https://github.com/yun474/astrbot_plugin_github_webhook)
 ```
-🔄 GitHub Pull Request Event
-👤 username reopened PR in owner/repo
-📋 PR #10: Add new feature
-🌿 feature → main
-📎 https://github.com/owner/repo/pull/10
-```
+
+按钮为查看仓库。
 
 ## Ping 事件
 
-GitHub 在配置 Webhook 时会自动发送 Ping 事件，插件会自动响应：
-
-```
-[INFO] GitHub Webhook: Received event type: ping
-```
+签名有效的 Ping 请求会收到 HTTP 200 和 `Pong`，不会触发聊天消息。
 
 ## 自定义消息
 
@@ -133,9 +113,9 @@ GitHub 在配置 Webhook 时会自动发送 Ping 事件，插件会自动响应�
 
 ### 使用 Prompt 示例
 
-在 `prompts/` 目录中提供了预置的系统提示词：
+在 `templates/` 目录中提供了预置的系统提示词：
 
-- [默认 Prompt](../prompts/default.md) - 通用 GitHub 事件消息生成提示词
+- [默认 Prompt](../templates/default.md) - 通用 GitHub 事件消息生成提示词
 
 使用方法：
 1. 打开 Prompt 文件

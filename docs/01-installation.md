@@ -39,7 +39,7 @@ uv pip install -r requirements.txt
 ```json
 {
   "port": 8080,
-  "target_umo": "platform_id:GroupMessage:群号",
+  "target_umo": ["platform_id:GroupMessage:群号"],
   "webhook_secret": "your_github_webhook_secret",
   "rate_limit": 10,
   "push_mode": "Markdown 推送"
@@ -63,7 +63,7 @@ sudo systemctl restart astrbot
 查看日志确认插件已加载：
 
 ```
-[INFO] GitHub Webhook server started on port 8080
+[INFO] GitHub Webhook: listening on port 8080
 ```
 
 ## 配置 GitHub Webhook
@@ -83,16 +83,12 @@ sudo systemctl restart astrbot
   3. 用于验证请求来源，防止伪造请求
   4. 留空则禁用签名验证（生产环境不推荐）
 - **Events**: 选择需要触发的事件
-  - 建议勾选：`Pushes`, `Issues`, `Pull requests`
+  - 按需勾选 `Pushes`、`Issues`、`Pull requests`、`Stars`、`Releases` 和 `Workflow runs`
 - **Active**: ✅ 勾选
 
 ### 3. 点击 "Add webhook"
 
-GitHub 会发送测试 Ping 事件，检查 AstrBot 日志确认收到：
-
-```
-[INFO] GitHub Webhook: Received event type: ping
-```
+GitHub 会发送 Ping 事件。在 Recent deliveries 中确认 HTTP 200 和响应内容 `Pong`。Ping 只检查接收端，不会向会话推送。
 
 ## 获取目标 UMO
 
@@ -102,7 +98,7 @@ GitHub 会发送测试 Ping 事件，检查 AstrBot 日志确认收到：
    ```
    UMO: 「default:GroupMessage:1078537517」 此值可用于设置白名单。
    ```
-4. 将此 UMO 填入插件的 `target_umo` 配置项
+4. 在「推送会话白名单」中选择会话，也可以手动添加完整 UMO
 
 ## 下一步
 

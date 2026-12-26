@@ -1,6 +1,6 @@
-"""Build pull request notifications."""
+"""区分拉取请求的关闭和合并。"""
 
-from .markdown import escape_text, link
+from .markdown import compact, escape_text, link, safe_url, status
 
 
 def format_pull_request_message(
@@ -13,29 +13,31 @@ def format_pull_request_message(
     head_branch: str,
     pr_url: str,
     markdown: bool = False,
+    color: bool = False,
 ) -> str:
-    title = " ".join(title.split())[:200]
+    title = compact(title)
+    label = {
+        "opened": "新建",
+        "closed": "已关闭",
+        "reopened": "重新打开",
+        "synchronize": "更新提交",
+        "merged": "已合并",
+        "ready_for_review": "等待评审",
+        "edited": "已编辑",
+        "review_requested": "请求评审",
+    }.get(action, action)
     if markdown:
-        status = {
-            "opened": "新建",
-            "closed": "关闭",
-            "reopened": "重新打开",
-            "synchronize": "更新提交",
-            "merged": "已合并",
-        }.get(action, action)
+        tint = {"merged": "8961D8", "closed": "D54A52"}.get(action, "159365")
         return "\n\n".join(
             [
                 "# 🔀 GitHub Pull Request",
-                f"**仓库**：{escape_text(repo_name)}",
-                f"**操作**：{escape_text(author_name)} · {escape_text(status)}",
-                f"**分支**：{escape_text(head_branch)} → {escape_text(base_branch)}",
-                link(f"#{pr_number} {title}", pr_url),
+                f"> **{escape_text(repo_name)}** · PR \\#{int(pr_number)}",
+                f"{status(label, tint, color)} · {escape_text(author_name)}",
+                link(title, pr_url),
+                f"{escape_text(head_branch)} → **{escape_text(base_branch)}**",
             ]
         )
     return (
-        f"🔀 GitHub Pull Request Event\n"
-        f"👤 {author_name} {action} PR in {repo_name}\n"
-        f"📋 PR #{pr_number}: {title}\n"
-        f"🌿 {head_branch} → {base_branch}\n"
-        f"📎 {pr_url}"
-    )
+        f"🔀 PR #{pr_number} · {label}\n{repo_name} · {author_name}\n{title}\n"
+        f"{head_branch} → {base_branch}\n{safe_url(pr_url)}"
+    ).strip()

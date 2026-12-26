@@ -3,7 +3,9 @@
 from ..formatters.issues_formatter import format_issue_message
 
 
-async def handle_issues_event(data: dict, context, markdown: bool = False):
+async def handle_issues_event(
+    data: dict, context, markdown: bool = False, color: bool = False
+):
     issue = data["issue"]
     return format_issue_message(
         action=data.get("action", "unknown"),
@@ -13,4 +15,5 @@ async def handle_issues_event(data: dict, context, markdown: bool = False):
         title=issue["title"],
         issue_url=issue.get("html_url", ""),
         markdown=markdown,
+        color=color,
     )

@@ -8,7 +8,38 @@ from astrbot.api import logger
 class PluginConfig:
     def __init__(self, config):
         self.port = int(config.get("port", 8080))
-        self.target_umo = config.get("target_umo", "").strip()
+        raw = config.get("target_umo", [])
+        # 旧版保存单个字符串，保留原键并迁移为会话选择器需要的列表。
+        values = ([raw] if raw.strip() else []) if isinstance(raw, str) else raw
+        self.targets = tuple(dict.fromkeys(self._strings(values, "target_umo")))
+        for target in self.targets:
+            parts = target.split(":", 2)
+            if (
+                len(parts) != 3
+                or not all(parts)
+                or parts[1] not in {"GroupMessage", "FriendMessage", "OtherMessage"}
+            ):
+                raise ValueError("推送会话必须是完整的 UMO")
+        self.events = frozenset(
+            self._strings(
+                config.get(
+                    "events",
+                    [
+                        "push",
+                        "issues",
+                        "pull_request",
+                        "star",
+                        "release",
+                        "workflow_run",
+                    ],
+                ),
+                "events",
+            )
+        )
+        self.branches = self._strings(config.get("branches", []), "branches")
+        self.actions_failures_only = config.get("actions_failures_only", False)
+        self.show_buttons = config.get("show_buttons", True)
+        self.color_status = config.get("color_status", False)
         self.webhook_secret = config.get("webhook_secret", "")
         self.rate_limit = int(config.get("rate_limit", 10))
         self.push_mode = config.get("push_mode", "Markdown 推送")
@@ -32,11 +63,18 @@ class PluginConfig:
             raise ValueError(
                 "rate_limit must be nonnegative and agent_timeout positive"
             )
-        if self.target_umo:
-            parts = self.target_umo.split(":", 2)
-            if len(parts) != 3 or not all(parts):
-                raise ValueError("target_umo must be the complete unified_msg_origin")
-        else:
-            logger.warning("GitHub Webhook: target_umo is not configured")
+        if not self.targets:
+            logger.warning("GitHub Webhook: 会话白名单为空，已暂停推送")
         if not self.webhook_secret:
-            logger.warning("GitHub Webhook: signature verification is disabled")
+            logger.warning("GitHub Webhook: 未启用签名验证")
+        if isinstance(raw, str) and hasattr(config, "save_config"):
+            config["target_umo"] = list(self.targets)
+            config.save_config()
+
+    @staticmethod
+    def _strings(values, name):
+        if not isinstance(values, list) or any(
+            not isinstance(item, str) or not item.strip() for item in values
+        ):
+            raise ValueError(f"{name} 需要非空字符串组成的列表")
+        return [item.strip() for item in values]

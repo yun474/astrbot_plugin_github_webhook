@@ -24,7 +24,7 @@ def verify_signature(
         return False
 
     # GitHub signature format: sha256=...
-    if not signature_header.startswith("sha256="):
+    if not signature_header.isascii() or not signature_header.startswith("sha256="):
         return False
 
     signature = signature_header[7:]  # Remove 'sha256=' prefix

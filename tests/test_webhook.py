@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.core.plugin import Delivery
+
 PUSH = {
     "repository": {"full_name": "yun474/example"},
     "pusher": {"name": "yun474"},
@@ -108,7 +110,7 @@ async def test_invalid_json_and_large_payload_keep_correct_http_errors(receiver)
 async def test_ping_and_unsupported_events_do_not_use_quota(receiver):
     plugin, client = receiver
     assert (await post(client, payload={}, event="ping")).status == 200
-    assert (await post(client, payload={}, event="release")).status == 204
+    assert (await post(client, payload={}, event="fork")).status == 204
     assert plugin.rate_limiter.get_usage()[0] == 0
 
 
@@ -205,7 +207,14 @@ async def test_queue_capacity_rejects_excess_without_marking_delivery(receiver):
         assert (await post(client)).status == 202
         await asyncio.wait_for(started.wait(), 1)
         for index in range(plugin.queue.maxsize):
-            plugin.queue.put_nowait((f"queued-{index}", "push", "notification", False))
+            plugin.queue.put_nowait(
+                Delivery(
+                    f"queued-{index}",
+                    "push",
+                    plugin.cfg.targets,
+                    {False: "notification", True: "notification"},
+                )
+            )
         assert (await post(client, delivery="overflow")).status == 503
         assert "overflow" not in plugin.pending_deliveries
     finally:
@@ -214,7 +223,7 @@ async def test_queue_capacity_rejects_excess_without_marking_delivery(receiver):
 
 async def test_missing_target_is_not_accepted(receiver):
     plugin, client = receiver
-    plugin.cfg.target_umo = ""
+    plugin.cfg.targets = ()
     assert (await post(client)).status == 503
 
 

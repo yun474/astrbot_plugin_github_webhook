@@ -106,7 +106,7 @@ curl -X POST http://localhost:8080/webhook \
 // 插件配置文件（data/config/astrbot_plugin_github_webhook_config.json）
 {
   "port": 8080,  // ← 这里配置容器端口（不是宿主机端口）
-  "target_umo": "default:GroupMessage:群号",
+  "target_umo": ["default:GroupMessage:群号"],
   "webhook_secret": "your_github_webhook_secret",
   "rate_limit": 10
 }

@@ -1,7 +1,7 @@
 """Single-call rewriting; timeout policy is handled by the delivery worker."""
 
 
-async def generate_message(plugin, message: str, markdown: bool = False) -> str:
+async def generate_message(plugin, message: str, markdown: bool, target: str) -> str:
     """Generate a notification without taking responsibility for delivery."""
     output_format = (
         "使用简洁的 Markdown，保留标题、列表和链接，不要用代码块包裹整个通知。"
@@ -16,7 +16,7 @@ async def generate_message(plugin, message: str, markdown: bool = False) -> str:
         f"{output_format}\n\n事件摘要：\n{message}"
     )
     provider_id = plugin.cfg.llm_provider_id or (
-        await plugin.context.get_current_chat_provider_id(plugin.cfg.target_umo)
+        await plugin.context.get_current_chat_provider_id(target)
     )
     response = await plugin.context.llm_generate(
         chat_provider_id=provider_id,

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import aiohttp
 
-from src.core.plugin import GitHubWebhookPlugin
+from src.core.plugin import Delivery, GitHubWebhookPlugin
 
 
 async def test_package_import_and_plugin_lifecycle(context):
@@ -66,9 +66,15 @@ async def test_shutdown_cancels_slow_delivery_and_clears_pending_queue(context):
     context.send_message.side_effect = blocked_send
     await plugin.start_server()
     plugin.pending_deliveries.update({"active", "waiting"})
-    plugin.queue.put_nowait(("active", "push", "first", False))
+    plugin.queue.put_nowait(
+        Delivery("active", "push", plugin.cfg.targets, {False: "first", True: "first"})
+    )
     await asyncio.wait_for(started.wait(), 1)
-    plugin.queue.put_nowait(("waiting", "push", "second", False))
+    plugin.queue.put_nowait(
+        Delivery(
+            "waiting", "push", plugin.cfg.targets, {False: "second", True: "second"}
+        )
+    )
     await asyncio.wait_for(plugin.terminate(), 1)
     assert not plugin.accepting
     assert not plugin.pending_deliveries

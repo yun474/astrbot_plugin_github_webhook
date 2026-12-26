@@ -3,7 +3,9 @@
 from ..formatters.star_formatter import format_star_message
 
 
-async def handle_star_event(data: dict, context, markdown: bool = False):
+async def handle_star_event(
+    data: dict, context, markdown: bool = False, color: bool = False
+):
     action = data.get("action")
     if action not in {"created", "deleted"}:
         return None
@@ -15,4 +17,5 @@ async def handle_star_event(data: dict, context, markdown: bool = False):
         star_count=repository["stargazers_count"],
         repo_url=repository["html_url"],
         markdown=markdown,
+        color=color,
     )

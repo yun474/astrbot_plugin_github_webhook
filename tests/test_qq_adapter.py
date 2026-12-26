@@ -53,7 +53,7 @@ async def test_real_adapter_payload(
         SimpleNamespace(send_message=send_through_adapter),
         {"target_umo": umo, "qq_mention_openid": "MEMBER_OPENID"},
     )
-    await plugin.send_message("# 仓库更新\n\n**状态**：已合并", markdown)
+    await plugin.send_message("# 仓库更新\n\n**状态**：已合并", markdown, umo)
     payload = send.call_args.kwargs
     if scene == "friend":
         payload = payload["json"]

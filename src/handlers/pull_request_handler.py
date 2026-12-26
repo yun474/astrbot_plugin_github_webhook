@@ -3,7 +3,9 @@
 from ..formatters.pull_request_formatter import format_pull_request_message
 
 
-async def handle_pull_request_event(data: dict, context, markdown: bool = False):
+async def handle_pull_request_event(
+    data: dict, context, markdown: bool = False, color: bool = False
+):
     pr = data["pull_request"]
     action = data.get("action", "unknown")
     if action == "closed" and pr.get("merged"):
@@ -18,4 +20,5 @@ async def handle_pull_request_event(data: dict, context, markdown: bool = False)
         head_branch=pr.get("head", {}).get("ref", "unknown"),
         pr_url=pr.get("html_url", ""),
         markdown=markdown,
+        color=color,
     )

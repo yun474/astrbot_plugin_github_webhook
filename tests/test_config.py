@@ -25,7 +25,7 @@ def test_real_astrbot_config(tmp_path):
     config["target_umo"] = "official:FriendMessage:user-openid"
     config["push_mode"] = "原生文本"
     result = PluginConfig(config)
-    assert result.target_umo == "official:FriendMessage:user-openid"
+    assert result.targets == ("official:FriendMessage:user-openid",)
     assert result.push_mode == "原生文本"
 
 
