@@ -142,25 +142,13 @@ async def test_error_not_cached_and_shutdown(service, context):
     assert not service.pending and not service.worker
 
 
-@pytest.mark.parametrize("style", ["Markdown", "图片和按钮"])
-async def test_optional_styles(service, context, style):
-    service.cfg.card_style = style
+async def test_image_only(service, context):
     service.submit(message(text=URL + "/pull/42?utm=tracker"))
     await service.queue.join()
     chain = context.send_message.await_args.args[1]
-    if style == "Markdown":
-        assert chain.use_markdown_ and "/pull/42" in chain.get_plain_text()
-        assert "tracker" not in chain.get_plain_text()
-        service._image.assert_awaited_once()
-    else:
-        assert isinstance(chain.chain[0], components.Image)
-    if hasattr(components, "ActionRow"):
-        assert [b.action.url for b in chain.chain[-1].buttons] == [
-            URL,
-            URL + "/pull/42",
-        ]
-    else:
-        assert len(chain.chain) == 1
+    assert len(chain.chain) == 1 and isinstance(chain.chain[0], components.Image)
+    assert not chain.use_markdown_ and not chain.get_plain_text()
+    service._image.assert_awaited_once()
 
 
 async def test_image_cache_and_size_limit(context):
@@ -198,12 +186,10 @@ async def test_session_rate_is_separate(service, context):
     assert targets.count(GROUP) == 6 and targets.count(FRIEND) == 1
 
 
-async def test_placeholder_skipped_in_all_modes(service, context):
+async def test_image_placeholder_skipped(service, context):
     service._image.return_value = None
-    for mode in ["图片", "图片和按钮", "Markdown"]:
-        service.cfg.card_style = mode
-        service.submit(message())
-        await service.queue.join()
+    service.submit(message())
+    await service.queue.join()
     context.send_message.assert_not_awaited()
     assert not service.pending
 

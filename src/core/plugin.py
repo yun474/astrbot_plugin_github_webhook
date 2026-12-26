@@ -11,10 +11,11 @@ from dataclasses import dataclass
 from aiohttp import web
 from astrbot.api import logger
 from astrbot.api.event import MessageChain
-from astrbot.api.message_components import Plain
+from astrbot.api.message_components import Image, Plain
 from astrbot.api.star import Context
 from packaging.version import Version
 
+from ..formatters.push_image import render_push_image
 from ..services.llm_service import generate_message
 from ..utils.rate_limiter import RateLimiter
 from ..utils.verify_signature import verify_signature
@@ -194,13 +195,13 @@ class GitHubWebhookPlugin:
             raise RuntimeError("Target platform is unavailable")
         if platform.meta().name not in QQ_PLATFORMS:
             return False
-        markdown = self.cfg.push_mode != "原生文本"
+        markdown = self.cfg.push_mode in {"Markdown 推送", "LLM 改写"}
         if markdown and not self.supports_qq_markdown:
             raise RuntimeError("QQ Markdown requires AstrBot >= 4.28.0")
         prepare_group(platform, target)
         return markdown
 
-    async def _deliver(self, item: Delivery, target: str):
+    async def _deliver(self, item: Delivery, target: str, image: bytes | None = None):
         delivery_id = item.delivery_id
         try:
             markdown = self._resolve(target)
@@ -218,7 +219,13 @@ class GitHubWebhookPlugin:
             # 模型调用期间适配器可能已经重连或被替换。
             if self._resolve(target) != markdown:
                 raise RuntimeError("目标平台发生变化，请重新投递")
-            await self.send_message(message, markdown, target, item.links)
+            if image is not None:
+                chain = MessageChain([Image.fromBytes(image)])
+                if hasattr(chain, "use_markdown"):
+                    chain.use_markdown(False)
+                await self._send_chain(target, chain)
+            else:
+                await self.send_message(message, markdown, target, item.links)
             if delivery_id:
                 _, sent = self.completed_deliveries.pop(delivery_id, (0, set()))
                 sent.add(target)
@@ -236,11 +243,22 @@ class GitHubWebhookPlugin:
         while True:
             item = await self.queue.get()
             try:
+                image = None
+                if self.cfg.push_mode == "图片推送":
+                    # 同一事件只排版一次，避免重复渲染阻塞事件循环。
+                    try:
+                        image = await asyncio.to_thread(
+                            render_push_image, item.event, item.messages[False]
+                        )
+                    except Exception as exc:
+                        logger.warning(
+                            f"GitHub Webhook: 本地图片生成失败，使用原生文本（{type(exc).__name__}）"
+                        )
                 # 限制同时调用模型和发送消息的数量，相同会话保持事件顺序。
                 for start in range(0, len(item.targets), 4):
                     await asyncio.gather(
                         *(
-                            self._deliver(item, target)
+                            self._deliver(item, target, image)
                             for target in item.targets[start : start + 4]
                         )
                     )
@@ -265,6 +283,9 @@ class GitHubWebhookPlugin:
             chain.use_markdown(markdown)
         if markdown:
             append_buttons(chain, links)
+        await self._send_chain(target, chain)
+
+    async def _send_chain(self, target: str, chain: MessageChain):
         result = await asyncio.wait_for(
             self.context.send_message(target, chain), timeout=20
         )

@@ -48,16 +48,18 @@ class GitHubLink:
     def image_url(self, bucket):
         return f"https://opengraph.githubassets.com/{bucket}/{self.repo}{self.detail}"
 
-    def buttons(self):
-        root = f"https://github.com/{self.repo}"
-        links = [("查看仓库", root)]
-        if self.detail:
-            links.append(("查看详情", self.url))
-        else:
-            links.extend(
-                [("版本发布", root + "/releases"), ("Issues", root + "/issues")]
+    @property
+    def api_url(self):
+        path = self.detail
+        if path.startswith("/pull/"):
+            path = "/pulls/" + path.removeprefix("/pull/")
+        elif path.startswith("/commit/"):
+            path = "/commits/" + path.removeprefix("/commit/")
+        elif path.startswith("/releases/tag/"):
+            path = "/releases/tags/" + path.removeprefix("/releases/tag/").replace(
+                "/", "%2F"
             )
-        return links
+        return f"https://api.github.com/repos/{self.repo}{path}"
 
 
 def _parse(match):

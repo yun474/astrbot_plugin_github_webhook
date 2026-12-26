@@ -74,4 +74,4 @@ Markdown 示例（配置了艾特时，插件会在标题前添加艾特标签�
 [查看仓库 →](https://github.com/owner/repository)
 ```
 
-取消时标题为“💫 有人取消了 Star”，正文改为“取消了星标”。数量直接使用事件中的 `stargazers_count`，不额外请求 GitHub API。三种推送模式、LLM 超时回退和艾特设置均沿用现有配置。
+取消时标题为“💫 有人取消了 Star”，正文改为“取消了星标”。数量直接使用事件中的 `stargazers_count`，不额外请求 GitHub API。推送模式独立于链接解析样式。仅 QQ Markdown 与 LLM 改写支持艾特，图片推送只上传事件摘要图。

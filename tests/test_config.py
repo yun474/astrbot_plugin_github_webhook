@@ -61,7 +61,12 @@ def test_schema_exposes_one_mode_selector_and_separate_timeout_switch():
     schema = json.loads(
         (Path(__file__).parents[1] / "_conf_schema.json").read_text("utf-8")
     )
-    assert schema["push_mode"]["options"] == ["原生文本", "Markdown 推送", "LLM 改写"]
+    assert schema["push_mode"]["options"] == [
+        "原生文本",
+        "Markdown 推送",
+        "图片推送",
+        "LLM 改写",
+    ]
     assert schema["llm_timeout_fallback_md"]["type"] == "bool"
     assert "enable_agent" not in schema
     assert "qq_official_markdown" not in schema

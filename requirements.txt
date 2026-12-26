@@ -1,2 +1,3 @@
 aiohttp>=3.11.0
 packaging
+Pillow>=10.0

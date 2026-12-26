@@ -50,21 +50,22 @@
     "hint": "只推送失败、超时、需要干预或启动失败的运行。"
   },
   "push_mode": {
-    "description": "推送模式",
+    "description": "Webhook 推送模式",
     "type": "string",
     "options": [
       "原生文本",
       "Markdown 推送",
+      "图片推送",
       "LLM 改写"
     ],
     "default": "Markdown 推送",
-    "hint": "三个模式互斥：原生文本直接发送事件摘要；Markdown 使用结构化模板；LLM 先改写再发送。QQ 官方的 Markdown 和 LLM 模式使用原生 Markdown，需 AstrBot >= 4.28.0。"
+    "hint": "仅影响 GitHub Webhook 通知，与聊天链接解析样式独立。图片推送在本地生成并上传事件摘要图，缺少中文字体时回退文本。QQ 官方的 Markdown 和 LLM 模式使用原生 Markdown，需 AstrBot >= 4.28.0。"
   },
   "show_buttons": {
-    "description": "QQ Markdown 跳转按钮",
+    "description": "Webhook 通知跳转按钮",
     "type": "bool",
     "default": true,
-    "hint": "在兼容版本附加 GitHub 链接按钮。若机器人没有按钮权限请关闭，正文链接仍可用。"
+    "hint": "仅控制 GitHub Webhook 通知中的 QQ 跳转按钮，聊天链接预览不附加按钮。"
   },
   "color_status": {
     "description": "彩色状态（实验性）",
@@ -168,15 +169,18 @@
     "hint": "选择自动解析链接的群聊或私聊。留空不解析，不影响 Webhook 推送。"
   },
   "card_style": {
-    "description": "链接卡片样式",
+    "description": "聊天链接解析样式",
     "type": "string",
     "options": [
       "图片",
-      "图片和按钮",
       "Markdown"
     ],
     "default": "图片",
-    "hint": "QQ 官方可选跳转按钮或带按钮的 Markdown 图文，需相应权限和图片域名支持。其他平台使用图片。"
+    "hint": "纯图直接上传 GitHub 预览图。纯 Markdown 只发文字和正文链接，不含图片与按钮，使用 GitHub 公开 API。非 QQ 官方平台以纯文本显示。",
+    "labels": [
+      "纯图",
+      "纯 Markdown"
+    ]
   },
   "card_limit": {
     "description": "单条消息最多预览数",

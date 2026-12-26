@@ -1,8 +1,8 @@
 name: astrbot_plugin_github_webhook
 display_name: GitHub Webhook 插件
 author: TatsukiMeng, yun474
-version: "0.7.0"
-desc: 自动预览聊天中的 GitHub 链接，将 GitHub 提交、Issue、PR、Star、版本发布和 Actions 结果推送到指定会话，支持 QQ 官方 Markdown 和跳转按钮。
+version: "0.7.1"
+desc: 用纯图或纯 Markdown 预览 GitHub 链接。独立设置 Webhook 推送，支持文本、Markdown、图片和 LLM 改写。
 category: integration
 links:
   documentation: https://github.com/yun474/astrbot_plugin_github_webhook/tree/main/docs

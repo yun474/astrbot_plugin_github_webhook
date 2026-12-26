@@ -60,7 +60,10 @@ def make_event(text, mention=False):
         ("云云 ", False, "direct_send", False),
     ],
 )
-async def test_wake_path(entry, context, monkeypatch, prefix, mention, case, model):
+@pytest.mark.parametrize("style", ["图片", "Markdown"])
+async def test_wake_path(
+    entry, context, monkeypatch, prefix, mention, case, model, style
+):
     config = {
         "admins_id": [],
         "wake_prefix": ["云云"],
@@ -77,6 +80,7 @@ async def test_wake_path(entry, context, monkeypatch, prefix, mention, case, mod
     plugin = entry(
         context,
         {
+            "card_style": style,
             "target_umo": ["test:GroupMessage:group"],
             "card_scope": "关闭" if case == "disabled" else "跟随推送白名单",
         },
@@ -128,6 +132,11 @@ async def test_wake_path(entry, context, monkeypatch, prefix, mention, case, mod
         await gate.wait()
         return b"image"
 
+    async def slow_text(*args):
+        await gate.wait()
+        return SimpleNamespace(render=lambda *a: "## GitHub")
+
+    plugin.cards._text_card = slow_text
     plugin.cards._image = slow_image
     if case == "send_error":
         context.send_message.side_effect = RuntimeError("发送异常")

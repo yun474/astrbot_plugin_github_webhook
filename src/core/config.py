@@ -19,11 +19,14 @@ class PluginConfig:
             else self._targets(config.get("card_targets", []), "card_targets")
         )
         self.card_style = config.get("card_style", "图片")
+        old_buttons = self.card_style == "图片和按钮"
+        if old_buttons:
+            self.card_style = "图片"
         self.card_limit = int(config.get("card_limit", 2))
         self.card_cooldown = int(config.get("card_cooldown", 60))
         if self.card_scope not in {"关闭", "跟随推送白名单", "指定会话", "全部会话"}:
             raise ValueError("无效的链接卡片会话范围")
-        if self.card_style not in {"图片", "图片和按钮", "Markdown"}:
+        if self.card_style not in {"图片", "Markdown"}:
             raise ValueError("无效的链接卡片样式")
         if not 1 <= self.card_limit <= 5 or not 0 <= self.card_cooldown <= 600:
             raise ValueError("卡片数量须为 1 至 5，冷却时间须为 0 至 600 秒")
@@ -56,7 +59,7 @@ class PluginConfig:
         self.agent_timeout = int(config.get("agent_timeout", 60))
         self.agent_system_prompt = config.get("agent_system_prompt", "")
 
-        if self.push_mode not in {"原生文本", "Markdown 推送", "LLM 改写"}:
+        if self.push_mode not in {"原生文本", "Markdown 推送", "图片推送", "LLM 改写"}:
             raise ValueError("push_mode must select exactly one supported mode")
 
         if self.qq_mention_openid and not re.fullmatch(
@@ -74,8 +77,10 @@ class PluginConfig:
             logger.warning("GitHub Webhook: 会话白名单为空，已暂停推送")
         if not self.webhook_secret:
             logger.warning("GitHub Webhook: 未启用签名验证")
-        if isinstance(raw, str) and hasattr(config, "save_config"):
+        if (isinstance(raw, str) or old_buttons) and hasattr(config, "save_config"):
             config["target_umo"] = list(self.targets)
+            if old_buttons:
+                config["card_style"] = self.card_style
             config.save_config()
 
     @staticmethod
